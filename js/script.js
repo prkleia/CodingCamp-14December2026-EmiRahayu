@@ -95,6 +95,56 @@
   });
 
   /* ==========================================================
+     Monthly calendar (Monday-first, always 6 rows / 42 cells).
+     Not persisted: it always opens on the current month.
+     ========================================================== */
+  var calGrid = $('cal-grid');
+  var calView = new Date();            // month currently shown
+  calView = new Date(calView.getFullYear(), calView.getMonth(), 1);
+  var calTodayKey = '';
+
+  /** Draw the month in calView. Date() rolls over days automatically,
+      so month lengths and leap years need no special cases. */
+  function renderCalendar() {
+    var year = calView.getFullYear(), month = calView.getMonth();
+    var now = new Date();
+    calTodayKey = now.getFullYear() + '-' + now.getMonth() + '-' + now.getDate();
+    $('cal-title').textContent = MONTHS[month] + ' ' + year;
+
+    var offset = (new Date(year, month, 1).getDay() + 6) % 7;   // Monday = 0
+    calGrid.textContent = '';
+    for (var i = 0; i < 42; i++) {
+      var d = new Date(year, month, 1 - offset + i);
+      var cell = document.createElement('div');
+      cell.className = 'cal-day';
+      cell.setAttribute('role', 'gridcell');
+      cell.textContent = d.getDate();
+      if (d.getMonth() !== month) cell.classList.add('other');
+      if (d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate() === calTodayKey) {
+        cell.classList.add('today');
+        cell.setAttribute('aria-current', 'date');
+      }
+      calGrid.appendChild(cell);
+    }
+  }
+
+  /** Move the view by delta months (-1 / +1). */
+  function shiftMonth(delta) {
+    calView = new Date(calView.getFullYear(), calView.getMonth() + delta, 1);
+    renderCalendar();
+  }
+
+  $('cal-prev').addEventListener('click', function () { shiftMonth(-1); });
+  $('cal-next').addEventListener('click', function () { shiftMonth(1); });
+  renderCalendar();
+
+  // Refresh today's highlight if the page stays open past midnight.
+  setInterval(function () {
+    var n = new Date();
+    if (n.getFullYear() + '-' + n.getMonth() + '-' + n.getDate() !== calTodayKey) renderCalendar();
+  }, 60000);
+
+  /* ==========================================================
      Focus timer (25 min). Uses an end timestamp so it stays
      accurate even if the browser throttles background tabs.
      ========================================================== */
